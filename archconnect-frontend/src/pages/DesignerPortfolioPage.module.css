@@ -1,0 +1,205 @@
+.loading {
+  text-align: center;
+  padding: 4rem 2rem;
+  color: var(--text-light);
+  font-size: 1.1rem;
+}
+
+.header {
+  margin-bottom: 2rem;
+  text-align: center;
+}
+
+.header h1 {
+  margin-bottom: 0.5rem;
+}
+
+.header p {
+  color: var(--text-light);
+  font-size: 1.1rem;
+}
+
+.portfolioGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.portfolioItem {
+  background: var(--surface-primary);
+  border-radius: var(--border-radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  transition: var(--transition);
+  cursor: pointer;
+}
+
+.portfolioItem:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-5px);
+}
+
+.itemImage {
+  width: 100%;
+  height: 200px;
+  background-color: var(--light-gray);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.itemImage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: var(--transition);
+}
+
+.portfolioItem:hover .itemImage img {
+  transform: scale(1.05);
+}
+
+.imagePlaceholder {
+  font-size: 3rem;
+  opacity: 0.5;
+}
+
+.itemInfo {
+  padding: 1rem;
+}
+
+.itemInfo h3 {
+  margin-bottom: 0.5rem;
+  color: var(--text-dark);
+}
+
+.itemDescription {
+  color: var(--text-light);
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+/* Modal */
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.modalContent {
+  background: var(--surface-primary);
+  border-radius: var(--border-radius);
+  padding: 2rem;
+  max-width: 600px;
+  max-height: 80vh;
+  overflow-y: auto;
+  position: relative;
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(50px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.closeBtn {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  background: var(--light-gray);
+  border: none;
+  font-size: 1.5rem;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.closeBtn:hover {
+  background: var(--medium-gray);
+}
+
+.modalImage {
+  width: 100%;
+  border-radius: var(--border-radius);
+  margin-bottom: 1.5rem;
+}
+
+.modalContent h2 {
+  margin-bottom: 1rem;
+  color: var(--primary-color);
+}
+
+.modalDescription {
+  color: var(--text-light);
+  line-height: 1.6;
+  margin-bottom: 1.5rem;
+}
+
+.modalContent h4 {
+  margin-bottom: 0.75rem;
+  color: var(--text-dark);
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.toolTag {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  background-color: var(--light-gray);
+  border: 1px solid var(--medium-gray);
+  border-radius: 20px;
+  font-size: 0.85rem;
+}
+
+.emptyState {
+  text-align: center;
+  color: var(--text-light);
+  padding: 2rem 0;
+}
+
+@media (max-width: 768px) {
+  .portfolioGrid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+
+  .itemImage {
+    height: 150px;
+  }
+
+  .modalContent {
+    padding: 1.5rem;
+    max-height: 90vh;
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "arch-connect",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix archconnect-frontend run dev",
+    "build": "npm --prefix archconnect-frontend run build",
+    "preview": "npm --prefix archconnect-frontend run preview",
+    "lint": "npm --prefix archconnect-frontend run lint",
+    "tunnel": "\"%LOCALAPPDATA%\\Microsoft\\WinGet\\Packages\\Ngrok.Ngrok_Microsoft.Winget.Source_8wekyb3d8bbwe\\ngrok.exe\" http 3000",
+    "tunnel:cf": "\"C:\\Program Files (x86)\\cloudflared\\cloudflared.exe\" tunnel --url http://localhost:3000",
+    "tunnel:lt": "npx --yes localtunnel --port 3000"
+  }
+}

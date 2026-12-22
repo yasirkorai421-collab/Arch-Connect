@@ -1,0 +1,436 @@
+.hero {
+  background: linear-gradient(135deg, #1dbf73 0%, #0d7a4a 100%);
+  color: white;
+  padding: 5rem 0 4rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image: url('https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=1920&q=80');
+  background-size: cover;
+  background-position: center;
+  opacity: 0.15;
+  z-index: 0;
+}
+
+.heroContent {
+  position: relative;
+  z-index: 1;
+  max-width: 900px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.heroText {
+  animation: fadeInUp 1s ease-out;
+}
+
+.heroTitle {
+  font-size: 3rem;
+  font-weight: 700;
+  margin-bottom: 1.5rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.highlight {
+  position: relative;
+  color: #fff;
+}
+
+.highlight::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 12px;
+  background: rgba(255, 255, 255, 0.3);
+  z-index: -1;
+  border-radius: 4px;
+}
+
+.heroSubtitle {
+  font-size: 1.125rem;
+  margin-bottom: 2rem;
+  opacity: 0.95;
+  line-height: 1.7;
+}
+
+.heroButtons {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 3rem;
+  justify-content: center;
+}
+
+.heroButtons a {
+  text-decoration: none;
+}
+
+.heroStats {
+  display: flex;
+  gap: 3rem;
+  padding-top: 2rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  justify-content: center;
+}
+
+.stat {
+  text-align: center;
+}
+
+.statNumber {
+  font-size: 2rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.statLabel {
+  font-size: 0.875rem;
+  opacity: 0.9;
+}
+
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.features {
+  padding: 5rem 0;
+  background: var(--bg-primary);
+  transition: background-color 0.25s ease;
+}
+
+.sectionTitle {
+  text-align: center;
+  margin-bottom: 3.5rem;
+  font-size: 2.5rem;
+  color: var(--text-primary);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.featureRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4rem;
+  align-items: center;
+  padding: 3rem 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.featureRow:first-of-type {
+  padding-top: 0;
+}
+
+.featureRow:last-of-type {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.featureRowReverse .featureImageLarge {
+  order: -1;
+}
+
+.featureContent h3 {
+  font-size: 1.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 1rem;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.featureContent p {
+  font-size: 1.0625rem;
+  color: var(--text-secondary);
+  line-height: 1.75;
+  margin-bottom: 1.5rem;
+}
+
+.featureList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.featureList li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.featureList li svg {
+  color: #1dbf73;
+  flex-shrink: 0;
+}
+
+.featureAction {
+  display: inline-block;
+  margin-top: 1.75rem;
+  text-decoration: none;
+}
+
+.featureImageLarge {
+  width: 100%;
+  height: 360px;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border-color);
+}
+
+.featureImageLarge img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.35s ease;
+}
+
+.featureRow:hover .featureImageLarge img {
+  transform: scale(1.03);
+}
+
+.cta {
+  background: var(--bg-primary);
+  padding: 5rem 0;
+  text-align: center;
+}
+
+.cta h2 {
+  font-size: 2.5rem;
+  margin-bottom: 1rem;
+  color: var(--text-primary);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.cta p {
+  font-size: 1.125rem;
+  margin-bottom: 2.5rem;
+  color: var(--text-secondary);
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.ctaButtons {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.ctaButtons a {
+  text-decoration: none;
+}
+
+@media (max-width: 968px) {
+  .hero {
+    padding: 3rem 0 2.5rem;
+  }
+
+  .heroTitle {
+    font-size: 2.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .heroSubtitle {
+    font-size: 1.0625rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .heroButtons {
+    gap: 0.75rem;
+  }
+
+  .heroStats {
+    gap: 2rem;
+  }
+
+  .statNumber {
+    font-size: 1.75rem;
+  }
+
+  .statLabel {
+    font-size: 0.8125rem;
+  }
+
+  .sectionTitle {
+    font-size: 2rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .featureRow {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+    padding: 2.5rem 0;
+  }
+
+  .featureRowReverse .featureImageLarge {
+    order: 0;
+  }
+
+  .featureContent h3 {
+    font-size: 1.625rem;
+  }
+
+  .featureContent p {
+    font-size: 1rem;
+  }
+
+  .featureImageLarge {
+    height: 300px;
+  }
+}
+
+@media (max-width: 768px) {
+  .hero {
+    padding: 2.5rem 0 2rem;
+  }
+
+  .heroTitle {
+    font-size: 1.875rem;
+    line-height: 1.3;
+  }
+
+  .heroSubtitle {
+    font-size: 1rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .heroButtons {
+    flex-direction: column;
+  }
+
+  .heroStats {
+    gap: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .stat {
+    flex: 1;
+    min-width: 100px;
+  }
+
+  .features {
+    padding: 3.5rem 0;
+  }
+
+  .sectionTitle {
+    font-size: 1.75rem;
+  }
+
+  .featureRow {
+    gap: 2rem;
+    padding: 2rem 0;
+  }
+
+  .featureContent h3 {
+    font-size: 1.5rem;
+  }
+
+  .featureList li {
+    font-size: 0.9375rem;
+  }
+
+  .featureImageLarge {
+    height: 260px;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero {
+    padding: 2rem 0 1.5rem;
+  }
+
+  .heroTitle {
+    font-size: 1.625rem;
+  }
+
+  .highlight::after {
+    height: 8px;
+  }
+
+  .heroSubtitle {
+    font-size: 0.9375rem;
+  }
+
+  .heroButtons a,
+  .heroButtons button {
+    width: 100%;
+  }
+
+  .heroStats {
+    gap: 1rem;
+    padding-top: 1.5rem;
+  }
+
+  .statNumber {
+    font-size: 1.5rem;
+  }
+
+  .statLabel {
+    font-size: 0.75rem;
+  }
+
+  .features {
+    padding: 3rem 0;
+  }
+
+  .sectionTitle {
+    font-size: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .featureRow {
+    gap: 1.5rem;
+    padding: 1.75rem 0;
+  }
+
+  .featureContent h3 {
+    font-size: 1.375rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .featureContent p {
+    font-size: 0.9375rem;
+    margin-bottom: 1rem;
+  }
+
+  .featureList {
+    gap: 0.5rem;
+  }
+
+  .featureList li {
+    font-size: 0.875rem;
+  }
+
+  .featureImageLarge {
+    height: 220px;
+    border-radius: 12px;
+  }
+}
