@@ -7,5 +7,9 @@
       "source": "/(.*)",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "env": {
+    "VITE_SUPABASE_URL": "https://rpbxuuwckzougdgzifrd.supabase.co",
+    "VITE_SUPABASE_ANON_KEY": "sb_publishable_FSfn3MC33Wj1HL1biF4H4g_rI7rMjan"
+  }
 }
