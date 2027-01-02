@@ -19,6 +19,10 @@ import BrowseDesignersPage from './pages/BrowseDesignersPage'
 import ProjectDetailsPage from './pages/ProjectDetailsPage'
 import ChatPage from './pages/ChatPage'
 import NotFoundPage from './pages/NotFoundPage'
+import AboutPage from './pages/AboutPage'
+import ContactPage from './pages/ContactPage'
+import FaqPage from './pages/FaqPage'
+import TermsPage from './pages/TermsPage'
 
 // Utility Components
 import PrivateRoute from './components/PrivateRoute'
@@ -47,6 +51,10 @@ function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/designers" element={<BrowseDesignersPage />} />
           <Route path="/chat/demo" element={<ChatPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="/faq" element={<FaqPage />} />
+          <Route path="/terms" element={<TermsPage />} />
 
           {/* Protected Routes */}
           <Route element={<PrivateRoute />}>
