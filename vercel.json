@@ -1,0 +1,11 @@
+{
+  "buildCommand": "npm --prefix archconnect-frontend install && npm --prefix archconnect-frontend run build",
+  "outputDirectory": "archconnect-frontend/dist",
+  "framework": null,
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
