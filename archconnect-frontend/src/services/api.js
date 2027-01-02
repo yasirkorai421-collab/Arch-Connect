@@ -1,31 +1,29 @@
 import axios from 'axios'
+import { supabase } from './supabaseClient'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 4000,
   headers: {
     'Content-Type': 'application/json'
   }
 })
 
-// Add token to requests
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('authToken')
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`
-    }
-    return config
-  },
-  (error) => Promise.reject(error)
-)
+// Attach the current Supabase access token to every request
+api.interceptors.request.use(async (config) => {
+  const { data } = await supabase.auth.getSession()
+  const token = data?.session?.access_token
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
+  }
+  return config
+})
 
-// Handle response errors
+// Handle expired/invalid sessions
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     const requestUrl = error.config?.url || ''
     const isAuthEndpoint =
       requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register')
@@ -33,13 +31,10 @@ api.interceptors.response.use(
       window.location.pathname === '/login' || window.location.pathname === '/signup'
 
     if (error.response?.status === 401 && !isAuthEndpoint && !isOnAuthPage) {
-      const token = localStorage.getItem('authToken')
-      // Only force logout/redirect for real backend tokens
-      if (token && !token.startsWith('local-')) {
-        localStorage.removeItem('authToken')
-        localStorage.removeItem('user')
-        window.location.href = '/login'
-      }
+      await supabase.auth.signOut()
+      localStorage.removeItem('authToken')
+      localStorage.removeItem('user')
+      window.location.href = '/login'
     }
     return Promise.reject(error)
   }

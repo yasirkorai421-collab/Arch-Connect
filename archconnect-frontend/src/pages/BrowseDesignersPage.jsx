@@ -49,7 +49,9 @@ function BrowseDesignersPage() {
         <p>Find the perfect architect or designer for your project</p>
       </div>
 
-      {error && <Alert type="error" message={error} onClose={() => setError('')} />}
+      {error && designers.length === 0 && (
+        <Alert type="error" message={error} onClose={() => setError('')} />
+      )}
 
       {/* Search and Filter */}
       <div className={styles.searchSection}>
@@ -81,7 +83,7 @@ function BrowseDesignersPage() {
       ) : (
         <div className={styles.designersGrid}>
           {filteredDesigners.map((designer) => (
-            <Card key={designer._id} className={styles.designerCard}>
+            <Card key={designer.id || designer._id} className={styles.designerCard}>
               <div className={styles.designerHeader}>
                 <div className={styles.avatar}>
                   {designer.avatar ? (
@@ -112,12 +114,12 @@ function BrowseDesignersPage() {
               </div>
 
               <div className={styles.actions}>
-                <Link to={`/designer/${designer._id}`}>
+                <Link to={`/designer/${designer.id || designer._id}`}>
                   <Button variant="outline" size="sm" fullWidth>
                     View Profile
                   </Button>
                 </Link>
-                <Link to={`/designer/${designer._id}/portfolio`}>
+                <Link to={`/designer/${designer.id || designer._id}/portfolio`}>
                   <Button variant="secondary" size="sm" fullWidth>
                     Portfolio
                   </Button>

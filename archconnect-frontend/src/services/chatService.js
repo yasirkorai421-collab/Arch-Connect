@@ -1,70 +1,65 @@
-import io from 'socket.io-client'
+import api from './api'
+import { supabase } from './supabaseClient'
 
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000'
-
-let socket = null
+// Chat over the backend REST API + Supabase Realtime (postgres_changes on messages)
 
 export const chatService = {
-  // Connect socket
-  connect: (token) => {
-    socket = io(SOCKET_URL, {
-      auth: {
-        token
-      }
-    })
-    return socket
-  },
-
-  // Disconnect socket
-  disconnect: () => {
-    if (socket) {
-      socket.disconnect()
-      socket = null
+  // Load message history for a project
+  getMessages: async (projectId) => {
+    try {
+      const response = await api.get(`/chat/${projectId}`)
+      return response.data?.messages || []
+    } catch (error) {
+      throw error.response?.data || error.message
     }
   },
 
-  // Get socket instance
-  getSocket: () => socket,
-
-  // Join room
-  joinRoom: (roomId) => {
-    if (socket) {
-      socket.emit('join_room', roomId)
+  // Persist a new message
+  sendMessage: async (projectId, text) => {
+    try {
+      const response = await api.post(`/chat/${projectId}`, { text })
+      return response.data?.message || null
+    } catch (error) {
+      throw error.response?.data || error.message
     }
   },
 
-  // Leave room
-  leaveRoom: (roomId) => {
-    if (socket) {
-      socket.emit('leave_room', roomId)
+  // Realtime subscription for new messages in a project.
+  // Returns an unsubscribe function.
+  subscribeToMessages: (projectId, onMessage) => {
+    const channelName = `chat-${projectId}`
+    const channel = supabase
+      .channel(channelName)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'messages',
+          filter: `project_id=eq.${projectId}`
+        },
+        (payload) => {
+          const row = payload.new
+          onMessage({
+            id: row.id,
+            _id: row.id,
+            text: row.content,
+            sender: row.sender_id,
+            senderName: null,
+            timestamp: row.created_at
+          })
+        }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
     }
   },
 
-  // Send message
-  sendMessage: (roomId, message) => {
-    if (socket) {
-      socket.emit('send_message', { roomId, message })
-    }
-  },
-
-  // Listen for messages
-  onMessage: (callback) => {
-    if (socket) {
-      socket.on('receive_message', callback)
-    }
-  },
-
-  // Listen for typing
-  onTyping: (callback) => {
-    if (socket) {
-      socket.on('user_typing', callback)
-    }
-  },
-
-  // Emit typing
-  emitTyping: (roomId) => {
-    if (socket) {
-      socket.emit('typing', roomId)
-    }
-  }
+  // Legacy no-op helpers kept so older imports don't break
+  connect: () => null,
+  disconnect: () => null,
+  joinRoom: () => {},
+  leaveRoom: () => {}
 }

@@ -1,88 +1,89 @@
 import api from './api'
+import { supabase } from './supabaseClient'
 
-const LOCAL_USERS_KEY = 'archconnect_local_users'
-
-const getLocalUsers = () => {
-  try {
-    const raw = localStorage.getItem(LOCAL_USERS_KEY)
-    const parsed = raw ? JSON.parse(raw) : []
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
-}
-
-const saveLocalUsers = (users) => {
-  localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(users))
-}
-
-const extractErrorMessage = (error, fallback) => {
+const extractError = (error, fallback) => {
   const data = error?.response?.data
   if (typeof data === 'string' && data.trim()) return data
   if (data?.message) return data.message
-  if (data?.error) return data.error
   if (error?.message) return error.message
   return fallback
 }
 
-const persistSession = (token, user) => {
-  if (token) {
-    localStorage.setItem('authToken', token)
-  }
-  if (user) {
-    localStorage.setItem('user', JSON.stringify(user))
-  }
-}
-
 const isNetworkFailure = (error) => !error?.response
 
-const localRegister = ({ name, email, password, role }) => {
-  const normalizedEmail = email.trim().toLowerCase()
-  const users = getLocalUsers()
+// Pull the profile row for a Supabase auth user, mapping it to the app's user shape
+const buildUserFromProfile = (profile) =>
+  profile
+    ? {
+        ...profile,
+        id: profile.id,
+        _id: profile.id,
+        name: profile.name,
+        email: profile.email,
+        role: profile.role,
+        avatar: profile.avatar,
+        bio: profile.bio,
+        skills: profile.skills || [],
+        experience: profile.experience,
+        education: profile.education,
+        hourlyRate: profile.hourly_rate,
+        availability: profile.availability,
+        rating: {
+          average: profile.rating_average || 0,
+          count: profile.rating_count || 0
+        },
+        completedProjects: profile.completed_projects || 0,
+        approvalStatus:
+          profile.approval_status ||
+          (profile.role === 'designer' ? 'pending' : 'approved'),
+        approvedAt: profile.approved_at
+      }
+    : null
 
-  if (users.some((u) => u.email === normalizedEmail)) {
-    throw new Error('An account with this email already exists.')
+const buildUserFromAuth = (authUser) => ({
+  id: authUser.id,
+  _id: authUser.id,
+  name: authUser.user_metadata?.name || 'User',
+  email: authUser.email,
+  role: authUser.user_metadata?.role || 'client',
+  avatar:
+    authUser.user_metadata?.avatar_url ||
+    `https://ui-avatars.com/api/?name=${encodeURIComponent(
+      authUser.user_metadata?.name || 'User'
+    )}&background=1dbf73&color=fff`
+})
+
+const fetchProfileUser = async (authUserId) => {
+  const { data: profile, error } = await supabase
+    .from('user_profiles')
+    .select('*')
+    .eq('id', authUserId)
+    .maybeSingle()
+
+  if (error) {
+    console.warn('Profile fetch failed:', error.message)
+    return null
   }
-
-  const newUser = {
-    _id: `local_${Date.now()}`,
-    name: name.trim(),
-    email: normalizedEmail,
-    role: role || 'client',
-    password,
-    createdAt: new Date().toISOString()
-  }
-
-  saveLocalUsers([...users, newUser])
-
-  const { password: _removed, ...publicUser } = newUser
-  const token = `local-${newUser._id}`
-  persistSession(token, publicUser)
-
-  return { token, user: publicUser, isLocal: true }
+  return buildUserFromProfile(profile)
 }
 
-const localLogin = (email, password) => {
-  const normalizedEmail = email.trim().toLowerCase()
-  const users = getLocalUsers()
-  const match = users.find((u) => u.email === normalizedEmail)
+const persistSession = (token, user) => {
+  if (token) localStorage.setItem('authToken', token)
+  if (user) localStorage.setItem('user', JSON.stringify(user))
+}
 
-  if (!match) {
-    throw new Error('No account found for this email. Please sign up first.')
+const getCachedUser = () => {
+  try {
+    const raw = localStorage.getItem('user')
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
   }
-  if (match.password !== password) {
-    throw new Error('Incorrect password. Please try again.')
-  }
-
-  const { password: _removed, ...publicUser } = match
-  const token = `local-${match._id}`
-  persistSession(token, publicUser)
-
-  return { token, user: publicUser, isLocal: true }
 }
 
 export const authService = {
-  // User Registration
+  // Register — backend creates a confirmed Supabase auth user + profile row.
+  // Falls back to direct Supabase signUp if the backend is offline.
   register: async (userData) => {
     const payload = {
       name: userData.name.trim(),
@@ -93,81 +94,92 @@ export const authService = {
 
     try {
       const response = await api.post('/auth/register', payload)
-      persistSession(response.data.token, response.data.user)
-      return response.data
+      persistSession(null, response.data.user)
+      return { user: response.data.user, isLocal: false }
     } catch (error) {
-      // Fall back to local browser auth only when backend server is unreachable
-      if (isNetworkFailure(error)) {
-        return localRegister(payload)
+      if (!isNetworkFailure(error)) {
+        throw new Error(extractError(error, 'Sign up failed. Please try again.'))
       }
-      throw new Error(extractErrorMessage(error, 'Sign up failed. Please try again.'))
-    }
-  },
 
-  // User Login
-  login: async (email, password) => {
-    const normalizedEmail = email.trim().toLowerCase()
-
-    try {
-      const response = await api.post('/auth/login', {
-        email: normalizedEmail,
-        password
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email: payload.email,
+        password: payload.password,
+        options: { data: { name: payload.name, role: payload.role } }
       })
-      persistSession(response.data.token, response.data.user)
-      return response.data
-    } catch (error) {
-      // Fall back to local browser auth only when backend server is unreachable
-      if (isNetworkFailure(error)) {
-        return localLogin(normalizedEmail, password)
+
+      if (signUpError) {
+        throw new Error(extractError({ message: signUpError.message }, 'Sign up failed.'))
       }
-      throw new Error(extractErrorMessage(error, 'Login failed. Please try again.'))
+
+      const user = data?.user ? buildUserFromAuth(data.user) : null
+      persistSession(data?.session?.access_token || null, user)
+      return { user, isLocal: false, requiresEmailConfirmation: !data?.session }
     }
   },
 
-  // User Logout
-  logout: () => {
+  // Login — Supabase password grant, then load the profile row.
+  login: async (email, password) => {
+    const normalizedEmail = String(email).trim().toLowerCase()
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: normalizedEmail,
+      password
+    })
+
+    if (error || !data?.user) {
+      const message =
+        error?.message === 'Invalid login credentials'
+          ? 'Invalid email or password.'
+          : error?.message || 'Login failed. Please try again.'
+      throw new Error(message)
+    }
+
+    const user = (await fetchProfileUser(data.user.id)) || buildUserFromAuth(data.user)
+    persistSession(data.session?.access_token, user)
+    return { token: data.session?.access_token, user }
+  },
+
+  // Logout
+  logout: async () => {
+    try {
+      await supabase.auth.signOut()
+    } catch {
+      // ignore network/signOut errors during cleanup
+    }
     localStorage.removeItem('authToken')
     localStorage.removeItem('user')
+    localStorage.removeItem('archconnect_local_users')
   },
 
-  // Get current user
+  // Current user from the live Supabase session
   getCurrentUser: async () => {
-    const token = localStorage.getItem('authToken')
-    if (token?.startsWith('local-')) {
-      const rawUser = localStorage.getItem('user')
-      return rawUser ? JSON.parse(rawUser) : null
-    }
+    const { data } = await supabase.auth.getUser()
+    if (!data?.user) return null
 
-    try {
-      const response = await api.get('/auth/me')
-      return response.data
-    } catch (error) {
-      throw new Error(extractErrorMessage(error, 'Failed to load user profile.'))
-    }
+    const user = (await fetchProfileUser(data.user.id)) || getCachedUser() || buildUserFromAuth(data.user)
+    persistSession(null, user)
+    return user
   },
 
-  // Update profile
+  // Update own profile row (RLS allows updating your own row)
   updateProfile: async (userData) => {
-    const token = localStorage.getItem('authToken')
-    if (token?.startsWith('local-')) {
-      const currentRaw = localStorage.getItem('user')
-      const current = currentRaw ? JSON.parse(currentRaw) : {}
-      const updated = { ...current, ...userData }
-      localStorage.setItem('user', JSON.stringify(updated))
+    const { data: sessionData } = await supabase.auth.getSession()
+    const userId = sessionData?.session?.user?.id
+    if (!userId) throw new Error('You must be logged in to update your profile.')
 
-      const users = getLocalUsers().map((u) =>
-        u._id === current._id ? { ...u, ...userData } : u
-      )
-      saveLocalUsers(users)
-      return updated
-    }
+    const allowed = ['name', 'phone', 'avatar', 'bio', 'skills', 'experience', 'education', 'availability']
+    const update = {}
+    Object.entries(userData || {}).forEach(([key, value]) => {
+      if (allowed.includes(key) && value !== undefined) update[key] = value
+    })
+    if (userData.hourlyRate !== undefined) update.hourly_rate = Number(userData.hourlyRate)
 
-    try {
-      const response = await api.put('/auth/profile', userData)
-      localStorage.setItem('user', JSON.stringify(response.data))
-      return response.data
-    } catch (error) {
-      throw new Error(extractErrorMessage(error, 'Failed to update profile.'))
-    }
+    const { error } = await supabase.from('user_profiles').update(update).eq('id', userId)
+    if (error) throw new Error(error.message)
+
+    const current = getCachedUser() || {}
+    const updated = { ...current, ...userData, id: userId, _id: userId }
+    localStorage.setItem('user', JSON.stringify(updated))
+    return updated
   }
 }

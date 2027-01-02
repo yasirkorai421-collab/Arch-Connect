@@ -1,5 +1,8 @@
 import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
 import { useAuthStore } from '../store/authStore'
+import api from '../services/api'
+import { seedStats } from '../data/seedDesigners'
 import Button from '../components/Button'
 import { 
   FileText, 
@@ -18,6 +21,30 @@ import styles from './HomePage.module.css'
 
 function HomePage() {
   const { isAuthenticated, user } = useAuthStore()
+  const [stats, setStats] = useState(null)
+
+  useEffect(() => {
+    let cancelled = false
+    api
+      .get('/stats', { timeout: 5000 })
+      .then((response) => {
+        if (cancelled) return
+        const stats = response.data?.stats
+        // Prefer live numbers; fall back to the seed-backed figures when the
+        // API is unreachable or the database has not been seeded yet.
+        if (stats && (stats.designers > 0 || stats.projectsTotal > 0)) {
+          setStats(stats)
+        } else {
+          setStats(seedStats)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setStats(seedStats)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   return (
     <div>
@@ -78,16 +105,20 @@ function HomePage() {
             
             <div className={styles.heroStats}>
               <div className={styles.stat}>
-                <div className={styles.statNumber}>500+</div>
-                <div className={styles.statLabel}>Designers</div>
+                <div className={styles.statNumber}>{stats ? `${stats.designers}` : '—'}</div>
+                <div className={styles.statLabel}>Approved Designers</div>
               </div>
               <div className={styles.stat}>
-                <div className={styles.statNumber}>2K+</div>
-                <div className={styles.statLabel}>Projects</div>
+                <div className={styles.statNumber}>{stats ? `${stats.projectsCompleted}` : '—'}</div>
+                <div className={styles.statLabel}>Projects Completed</div>
               </div>
               <div className={styles.stat}>
-                <div className={styles.statNumber}>98%</div>
-                <div className={styles.statLabel}>Satisfaction</div>
+                <div className={styles.statNumber}>
+                  {stats ? `${stats.averageRating || 0} / 5` : '—'}
+                </div>
+                <div className={styles.statLabel}>
+                  Average Rating{stats?.ratingsCount ? ` (${stats.ratingsCount} reviews)` : ''}
+                </div>
               </div>
             </div>
           </div>

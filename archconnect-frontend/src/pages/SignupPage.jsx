@@ -94,9 +94,11 @@ function SignupPage() {
       setUser(response.user)
       setAlertType('success')
       setAlertMessage(
-        response.isLocal
-          ? 'Account created (local demo mode)!'
-          : 'Account created successfully!'
+        response.user?.role === 'designer'
+          ? 'Account created! An admin will approve your designer profile shortly.'
+          : response.isLocal
+            ? 'Account created (local demo mode)!'
+            : 'Account created successfully!'
       )
       redirectTimerRef.current = setTimeout(() => {
         navigate('/dashboard')

@@ -7,6 +7,7 @@ import Button from '../components/Button'
 import styles from './ChatPage.module.css'
 
 const DEMO_WELCOME_MESSAGE = {
+  id: 'demo-welcome',
   text: 'Welcome to ArchConnect Live Chat! Send a message to test the chat experience. Log in to message designers in real time on your projects.',
   sender: 'assistant',
   senderName: 'ArchConnect',
@@ -23,78 +24,88 @@ function ChatPage() {
   const [newMessage, setNewMessage] = useState('')
   const [isLoading, setIsLoading] = useState(!isDemoRoute)
   const [isConnected, setIsConnected] = useState(false)
-  const [isDemoMode, setIsDemoMode] = useState(false)
+  const [sendError, setSendError] = useState('')
   const messagesEndRef = useRef(null)
+  const senderNamesRef = useRef({})
 
-  const currentUserId = user?._id || 'guest'
+  const currentUserId = user?.id || user?._id || 'guest'
   const currentUserName = user?.name || 'You'
 
   useEffect(() => {
-    const token = localStorage.getItem('authToken')
-
-    if (!token || token.startsWith('local-')) {
-      if (isDemoRoute) {
-        setIsDemoMode(true)
-      }
+    if (isDemoRoute) {
       setIsLoading(false)
+      setIsConnected(false)
       return
     }
 
-    const socket = chatService.connect(token)
-
-    socket.on('connect', () => {
-      setIsConnected(true)
-      setIsDemoMode(false)
-      chatService.joinRoom(roomId)
-    })
-
-    socket.on('connect_error', () => {
+    if (!isAuthenticated) {
+      setIsLoading(false)
       setIsConnected(false)
-      if (isDemoRoute) {
-        setIsDemoMode(true)
+      return
+    }
+
+    let unsubscribe = null
+    let cancelled = false
+
+    const init = async () => {
+      try {
+        const history = await chatService.getMessages(roomId)
+        if (cancelled) return
+
+        const nameMap = {}
+        history.forEach((m) => {
+          if (m.sender && m.senderName) nameMap[m.sender] = m.senderName
+        })
+        senderNamesRef.current = nameMap
+
+        setMessages(history)
+        setIsLoading(false)
+      } catch {
+        if (!cancelled) setIsLoading(false)
       }
-    })
 
-    socket.on('disconnect', () => {
-      setIsConnected(false)
-    })
+      unsubscribe = chatService.subscribeToMessages(roomId, (incoming) => {
+        setMessages((prev) => {
+          if (incoming.id && prev.some((m) => m.id === incoming.id)) return prev
+          return [...prev, incoming]
+        })
+      })
+      setIsConnected(true)
+    }
 
-    socket.on('receive_message', (data) => {
-      setMessages((prev) => [...prev, data])
-    })
-
-    setIsLoading(false)
+    init()
 
     return () => {
-      chatService.leaveRoom(roomId)
-      chatService.disconnect()
+      cancelled = true
+      if (unsubscribe) unsubscribe()
     }
-  }, [roomId, isDemoRoute])
+  }, [roomId, isDemoRoute, isAuthenticated])
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
 
-  const handleSendMessage = (e) => {
+  const handleSendMessage = async (e) => {
     e.preventDefault()
     const trimmed = newMessage.trim()
     if (!trimmed) return
+    setSendError('')
 
     if (isConnected) {
-      chatService.sendMessage(roomId, {
-        text: trimmed,
-        sender: currentUserId,
-        senderName: currentUserName,
-        timestamp: new Date()
-      })
       setNewMessage('')
+      try {
+        await chatService.sendMessage(roomId, trimmed)
+      } catch (error) {
+        setSendError(error?.message || 'Message failed to send.')
+      }
       return
     }
 
-    if (isDemoMode) {
+    if (isDemoRoute) {
       setMessages((prev) => [
         ...prev,
         {
+          id: `local-${Date.now()}`,
           text: trimmed,
           sender: currentUserId,
           senderName: currentUserName,
@@ -105,7 +116,16 @@ function ChatPage() {
     }
   }
 
-  const canSend = isConnected || isDemoMode
+  const canSend = isConnected || isDemoRoute
+
+  const displayName = (msg) => {
+    if (msg.sender === currentUserId) return currentUserName
+    return (
+      senderNamesRef.current[msg.sender] ||
+      msg.senderName ||
+      'Participant'
+    )
+  }
 
   if (isLoading) return <div className={styles.loading}>Loading chat...</div>
 
@@ -123,12 +143,10 @@ function ChatPage() {
             </div>
             <div>
               <h2 className={styles.headerTitle}>
-                {isDemoRoute ? 'Live Chat' : `Project Chat`}
+                {isDemoRoute ? 'Live Chat' : 'Project Chat'}
               </h2>
               <p className={styles.headerSubtitle}>
-                {isDemoRoute
-                  ? 'Real-time messaging preview'
-                  : `Room: ${roomId}`}
+                {isDemoRoute ? 'Real-time messaging preview' : `Room: ${roomId}`}
               </p>
             </div>
           </div>
@@ -138,7 +156,7 @@ function ChatPage() {
             }`}
           >
             <span className={styles.statusDot} />
-            {isConnected ? 'Connected' : isDemoMode ? 'Demo Mode' : 'Offline'}
+            {isConnected ? 'Connected' : isDemoRoute ? 'Demo Mode' : 'Offline'}
           </span>
         </div>
 
@@ -151,13 +169,13 @@ function ChatPage() {
           ) : (
             messages.map((msg, index) => (
               <div
-                key={index}
+                key={msg.id || index}
                 className={`${styles.message} ${
                   msg.sender === currentUserId ? styles.sent : styles.received
                 }`}
               >
                 <div className={styles.messageBubble}>
-                  <p className={styles.senderName}>{msg.senderName}</p>
+                  <p className={styles.senderName}>{displayName(msg)}</p>
                   <p className={styles.messageText}>{msg.text}</p>
                   <span className={styles.timestamp}>
                     {new Date(msg.timestamp).toLocaleTimeString([], {
@@ -172,7 +190,13 @@ function ChatPage() {
           <div ref={messagesEndRef} />
         </div>
 
-        {isDemoMode && !isAuthenticated && (
+        {sendError && (
+          <div className={styles.demoNotice} role="alert">
+            {sendError}
+          </div>
+        )}
+
+        {isDemoRoute && !isAuthenticated && (
           <div className={styles.demoNotice}>
             You are viewing demo mode. <Link to="/login">Log in</Link> to chat live with designers.
           </div>
@@ -183,11 +207,7 @@ function ChatPage() {
           <input
             type="text"
             className={styles.messageInput}
-            placeholder={
-              canSend
-                ? 'Type your message...'
-                : 'Connecting to chat server...'
-            }
+            placeholder={canSend ? 'Type your message...' : 'Connect to a project to chat...'}
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
             disabled={!canSend}

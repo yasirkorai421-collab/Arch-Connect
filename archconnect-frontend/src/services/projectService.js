@@ -3,10 +3,6 @@ import api from './api'
 export const projectService = {
   // Get all projects for current user
   getUserProjects: async () => {
-    const token = localStorage.getItem('authToken')
-    if (token?.startsWith('local-')) {
-      return []
-    }
     try {
       const response = await api.get('/projects')
       return response.data
