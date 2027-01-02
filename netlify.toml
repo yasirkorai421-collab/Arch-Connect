@@ -1,0 +1,15 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+[build]
+  command = '''
+    npm ci --prefix archconnect-frontend &&
+    npm ci --prefix archconnect-backend &&
+    VITE_SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" npm run build &&
+    cp archconnect-frontend/dist/index.html archconnect-frontend/dist/404.html
+  '''
+  publish = "archconnect-frontend/dist"
+
+[dev]
+  framework = "#custom"
+  command = "npm run dev"
+  targetPort = 3000

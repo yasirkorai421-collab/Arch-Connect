@@ -1,0 +1,13 @@
+/login                   /index.html  200
+/signup                  /index.html  200
+/designers               /index.html  200
+/about                   /index.html  200
+/contact                 /index.html  200
+/faq                     /index.html  200
+/terms                   /index.html  200
+/dashboard               /index.html  200
+/post-request            /index.html  200
+/designer/:id/portfolio  /index.html  200
+/designer/:id            /index.html  200
+/project/:id             /index.html  200
+/chat/:projectId         /index.html  200

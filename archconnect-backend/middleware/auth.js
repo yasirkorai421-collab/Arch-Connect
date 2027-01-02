@@ -29,7 +29,7 @@ export const protect = async (req, res, next) => {
           id: authUser.id,
           name: authUser.user_metadata?.name || 'User',
           email: authUser.email,
-          role: authUser.user_metadata?.role || 'client'
+          role: 'client'
         };
 
     next();
