@@ -15,10 +15,14 @@ const getProfileById = async (id) => {
 // POST /api/auth/register
 export const register = async (req, res) => {
   try {
-    const { name, email, password, role } = req.body;
+    const { name, email, password, role = 'client' } = req.body;
 
     if (!name || !email || !password) {
       return fail(res, 400, 'Name, email and password are required');
+    }
+
+    if (!['client', 'designer'].includes(role)) {
+      return fail(res, 400, 'Choose a client or designer account');
     }
 
     // Create the auth user directly confirmed so login works immediately in dev
@@ -26,7 +30,7 @@ export const register = async (req, res) => {
       email,
       password,
       email_confirm: true,
-      user_metadata: { name, role: role || 'client' }
+      user_metadata: { name, role }
     });
 
     if (error || !created?.user) {
@@ -43,7 +47,7 @@ export const register = async (req, res) => {
         id: created.user.id,
         name,
         email,
-        role: role || 'client',
+        role,
         approval_status: role === 'designer' ? 'pending' : 'approved'
       });
       profile = await getProfileById(created.user.id);
@@ -53,7 +57,7 @@ export const register = async (req, res) => {
         .update({
           name,
           email,
-          role: role || 'client',
+          role,
           approval_status: role === 'designer' ? 'pending' : 'approved'
         })
         .eq('id', created.user.id);

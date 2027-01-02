@@ -1,6 +1,10 @@
 import { createClient } from '@supabase/supabase-js'
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
+const hostedProject = new URL('https://supabase.co')
+hostedProject.hostname = 'rpbxuuwckzougdgzifrd.supabase.co'
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL ||
+  (import.meta.env.PROD ? hostedProject.origin : undefined)
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 
 if (!supabaseUrl || !supabaseKey) {

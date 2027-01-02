@@ -9,5 +9,8 @@
     "tunnel": "\"%LOCALAPPDATA%\\Microsoft\\WinGet\\Packages\\Ngrok.Ngrok_Microsoft.Winget.Source_8wekyb3d8bbwe\\ngrok.exe\" http 3000",
     "tunnel:cf": "\"C:\\Program Files (x86)\\cloudflared\\cloudflared.exe\" tunnel --url http://localhost:3000",
     "tunnel:lt": "npx --yes localtunnel --port 3000"
+  },
+  "dependencies": {
+    "@netlify/server": "^0.2.4"
   }
 }

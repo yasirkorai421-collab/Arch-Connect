@@ -27,6 +27,9 @@ DROP POLICY IF EXISTS "profiles_select_public" ON public.user_profiles;
 CREATE POLICY "profiles_select_public" ON public.user_profiles FOR SELECT USING (true);
 DROP POLICY IF EXISTS "profiles_update_own" ON public.user_profiles;
 CREATE POLICY "profiles_update_own" ON public.user_profiles FOR UPDATE USING (auth.uid() = id);
+REVOKE UPDATE ON public.user_profiles FROM PUBLIC, anon, authenticated;
+GRANT UPDATE (name, phone, avatar, bio, skills, experience, education, hourly_rate, availability)
+  ON public.user_profiles TO authenticated;
 
 -- 2. PORTFOLIO -----------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.portfolio (
@@ -201,12 +204,12 @@ BEGIN
     NEW.id,
     COALESCE(NEW.raw_user_meta_data->>'name', 'User'),
     NEW.email,
-    COALESCE(NEW.raw_user_meta_data->>'role', 'client')
+    CASE WHEN NEW.raw_user_meta_data->>'role' = 'designer' THEN 'designer' ELSE 'client' END
   )
   ON CONFLICT (id) DO NOTHING;
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = '';
 
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
